@@ -1,0 +1,82 @@
+#!/bin/sh
+# Points every coding agent on this machine at this folder's AGENTS.md and skills/.
+# Run after adding, renaming or removing a skill, or moving this folder. It only creates, replaces or
+# removes symlinks that point into this folder or nowhere; anything else in the way is reported and left alone.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+skills="$root/skills"
+conflicts=0
+
+# Global instruction file each agent loads. Linked only when that agent's folder exists.
+instructions="
+$HOME/.claude/CLAUDE.md
+$HOME/.codex/AGENTS.md
+$HOME/.config/opencode/AGENTS.md
+$HOME/.pi/agent/AGENTS.md
+$HOME/.gemini/AGENTS.md
+"
+# ~/.agents/skills is the shared folder Codex, OpenCode and Pi read. Claude Code reads only its own.
+# Antigravity documents only its own; its app and CLI also read the shared one, but prefer their own
+# copy when names clash, so linking both is safe and covers versions that don't read the shared one.
+skill_dirs="$HOME/.agents/skills"
+if [ -d "$HOME/.claude" ]; then skill_dirs="$skill_dirs $HOME/.claude/skills"; fi
+if [ -d "$HOME/.gemini" ]; then skill_dirs="$skill_dirs $HOME/.gemini/config/skills"; fi
+# Agent-specific folders that also read the shared one: a link there would only duplicate it, so ours are removed.
+other_dirs="$HOME/.codex/skills $HOME/.config/opencode/skills $HOME/.pi/agent/skills"
+
+link() { # link SOURCE DEST
+    if [ -L "$2" ]; then
+        current=$(readlink "$2")
+        [ "$current" = "$1" ] && return
+        case "$current" in
+            "$root"/*) ;;
+            *) [ -e "$2" ] && { echo "skipped $2: links to $current"; conflicts=$((conflicts + 1)); return; } ;;
+        esac
+        ln -sfn "$1" "$2"; echo "relinked $2"
+    elif [ -e "$2" ]; then
+        echo "skipped $2: a real file or folder is there"; conflicts=$((conflicts + 1))
+    else
+        ln -s "$1" "$2"; echo "linked $2"
+    fi
+}
+
+for dest in $instructions; do
+    [ -d "$(dirname "$dest")" ] && link "$root/AGENTS.md" "$dest"
+done
+
+for dir in $skill_dirs; do
+    mkdir -p "$dir"
+    for s in "$skills"/*/SKILL.md; do
+        [ -e "$s" ] || continue
+        s=$(dirname "$s")
+        link "$s" "$dir/$(basename "$s")"
+    done
+done
+
+# A command a skill ships (an executable beside its SKILL.md) goes on the PATH, for every agent alike.
+bin="$HOME/.local/bin"
+mkdir -p "$bin"
+for f in "$skills"/*/*; do
+    if [ -f "$f" ] && [ -x "$f" ]; then link "$f" "$bin/$(basename "$f")"; fi
+done
+for entry in "$bin"/*; do
+    [ -L "$entry" ] || continue
+    case "$(readlink "$entry")" in "$skills"/*) [ -e "$entry" ] || { rm "$entry"; echo "removed stale $entry"; } ;; esac
+done
+
+# Remove our links that point at a skill that no longer exists, or sit in an agent-specific folder.
+for dir in $skill_dirs $other_dirs; do
+    [ -d "$dir" ] || continue
+    for entry in "$dir"/* "$dir"/.[!.]*; do
+        [ -L "$entry" ] || continue
+        target=$(readlink "$entry")
+        case "$target" in "$skills"/*) ;; *) continue ;; esac
+        case " $other_dirs " in
+            *" $dir "*) rm "$entry"; echo "removed duplicate $entry" ;;
+            *) [ -e "$target/SKILL.md" ] || { rm "$entry"; echo "removed stale $entry"; } ;;
+        esac
+    done
+done
+
+[ "$conflicts" -eq 0 ] || { echo "$conflicts conflict(s) left alone"; exit 1; }
+echo "in sync"

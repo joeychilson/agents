@@ -1,0 +1,37 @@
+---
+name: repo-init
+description: >-
+  Use when creating a new repository, standardizing project tooling/layout, or preparing
+  a solo project for publishing on GitHub (.mise tasks, MIT license, THIRD_PARTY.md,
+  clean human README, lean project AGENTS.md, and optional GitHub CI/issue templates).
+---
+
+# Standard Solo Repository Setup
+
+Eliminates per-model variation and setup guesswork by giving every project the same clean, minimal layout and task interface. Keep everything lean—add only what the project actually uses.
+
+## 1. Tooling & Tasks (`.mise/`)
+Keep all `mise` configuration inside `.mise/` (never a root `tasks/` folder that could collide with language packages):
+- `.mise/config.toml`: Pin the latest stable major versions of runtimes and tools the project uses.
+- `.mise/tasks/`: Define a consistent, stack-agnostic command surface:
+  - `verify` — **fast loop (`<10s`)**: build/typecheck + fast hazard/contract checks. This is the default check during iteration.
+  - `build` — app or binary build (optimize and strip release builds; for installed desktop apps, isolate dev builds with a separate `.dev` bundle ID / data directory so dev never touches the installed release app's state).
+  - `test-full` *(only if slow/heavy tests exist)* — opt-in suite kept out of the fast loop.
+  - `bench` *(only if performance matters)* — reproducible external benchmark command.
+
+## 2. Standard Repo Files
+- **`LICENSE`**: MIT License with `Copyright (c) <current year> Joey Chilson`.
+- **`THIRD_PARTY.md`** *(only when bundling or adapting third-party code/assets)*: Concise table or list of component, source URL, and license/notice. Do not create an empty file.
+- **`README.md` (strictly for humans)**:
+  - Concise, direct, zero AI marketing fluff ("blazingly fast", "modern", emoji bullet walls, feature-list bloat).
+  - Structure: title + one-sentence description, clean badges (CI, license—only if on GitHub), brief install/usage (or screenshot for UI apps), and `## License` linking `[MIT](LICENSE)`.
+- **Project `AGENTS.md`** *(optional—create ONLY if the repo actually has non-discoverable rules)*:
+  - Hard cap: **under ~60 lines**.
+  - Include ONLY non-discoverable, cross-cutting facts: architectural invariants, this project's specific trust boundary/threat model, non-obvious landmines, and `mise` verification/benchmark notes.
+  - **Never** include directory trees, file lists, or stack summaries.
+
+## 3. Optional Public GitHub Files (Only When Publishing to GitHub)
+Skip these for local-only experiments; add them when preparing a public repo (PRs are typically disabled in favor of issues):
+- **`.github/workflows/ci.yml`**: Keep thin (~15–25 lines). Checkout, install `mise` (`jdx/mise-action`), and run `mise run verify` (plus `mise run test-full` if present). Never duplicate language-specific build logic in YAML when `.mise/tasks/` already owns it.
+- **`.github/ISSUE_TEMPLATE/bug_report.yml`** (or `.md`): Minimal form requesting **what happened**, **exact reproduction steps**, **expected behavior**, and **OS / version**—structured so an agent can immediately run a reproduce-first check.
+- **`SECURITY.md`** *(only for repos handling user data, credentials, or network traffic)*: 4–6 lines directing reporters to GitHub Private Vulnerability Reporting / Security Advisories rather than public issues.
