@@ -1,18 +1,18 @@
 ---
-name: simplify
+name: prune
 description: >-
   Use when a codebase or module has accumulated bloat, over-engineering, premature
-  abstractions, or defensive clutter and needs a deliberate subtractive pass that
-  reduces complexity and net lines of code without changing external behavior.
+  abstractions, or defensive clutter and needs a deliberate architectural subtractive
+  pass that reduces complexity and net lines of code without changing external behavior.
 ---
 
-# Subtractive Simplification Pass
+# Subtractive Simplification Pass (`prune`)
 
 Counteracts the additive bias of coding agents. The goal is **structural simplification that deletes code**, not cosmetic cleanup, comment trimming, or adding defensive wrappers.
 
 ## Hard Constraints
 - **Net LOC must decrease meaningfully.** If a pass ends with more lines—or only deletes dead comments—it failed.
-- **Zero new tests, wrappers, or guards.** Do not add regression tests, logging, or defensive validation during a simplification pass.
+- **Zero new tests, wrappers, or guards.** Do not add regression tests, logging, or defensive validation during a pruning pass.
 - **No compatibility shims.** Internal APIs can change freely unless the user explicitly marks an interface as public/stable.
 
 ## Procedure

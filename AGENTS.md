@@ -6,7 +6,7 @@ Solo builder workspace. No enterprise process, no external PRs, no legacy users 
 - **Kill Chesterton's Fence:** No backwards-compatibility shims, deprecated aliases, or keeping unused code "just in case" unless explicitly requested. When a cleaner design supersedes old code, delete the old code.
 - **Minimal scope, deep craft:** Never over-engineer upfront. Do not add speculative abstractions, plugin layers, extra settings, or unrequested features. Build the smallest vertical slice needed, and push for maximum elegance, performance, reliability, and idiomatic quality *inside* that scope.
 - **Context-efficient code shape:** Organize by cohesive subsystem files (roughly 150–600 LOC), not one-type-per-file micro-sprawl—an agent should understand one concern in one read. Keep machinery proportional (prefer stdlib/platform primitives over hand-rolling custom parsers or mini-engines when they hold the same invariant). Comment only non-obvious *why*, invariants, and hazards; never restate self-evident internal symbols with `///` docstrings.
-- **Ask on taste, decide on engineering:** Surface product, UX, and visual trade-offs to the user; resolve internal technical choices decisively without micromanagement.
+- **Ask on taste, decide on engineering:** Surface product, UX, and visual trade-offs to the user, and show one cheap sample or mockup before batching work or spending on paid APIs. When working unattended, make the leanest taste call instead of blocking, and log every UX/visual call (with before/after captures) at the end for review. Resolve internal technical choices decisively without micromanagement.
 
 ## Stack & Tooling
 - **Best tool for the job:** Override training-data defaults (Next.js/React/Electron) when a leaner or native tool fits better.
@@ -17,6 +17,7 @@ Solo builder workspace. No enterprise process, no external PRs, no legacy users 
 - **Standard task runner:** Prefer `mise` (`.mise/config.toml` + `.mise/tasks/`) when present or initializing a repo.
 
 ## Shipping & GitHub
+- **Local git & session autonomy:** Initialize repos, commit verified work locally to `main` (or your worktree), and delete merged local branches without asking. Use a git worktree for isolated experiments rather than switching branches in a shared checkout, and bind local preview servers to free/ephemeral ports. Ask/wait only before outward actions (`git push`, `mise run release`, deploying, or spending beyond an agreed paid-API budget).
 - **Trunk-only, zero CI secrets:** Commit to `main` (PRs off, issues on, no branch protection). `.github/workflows/ci.yml` runs `mise run verify` only—never put release/deploy jobs or secrets in CI.
 - **One local `mise run release` command:** Shipping runs locally from this Mac via a single `mise run release` task (never split `release` and `publish`, and only run it when the user asks to release).
 - **Use this Mac's existing logins:** Use the machine's logged-in CLIs (`gh`, `wrangler`, Apple Keychain/notarytool, `npm`/`cargo`)—never demand manual `GH_TOKEN`, `CLOUDFLARE_API_TOKEN`, custom Keychain wrappers, or `*_REPO` env vars. If an app store requires manual upload, `release` builds/publishes to GitHub and prints the artifact path.

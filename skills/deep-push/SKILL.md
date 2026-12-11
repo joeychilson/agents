@@ -25,9 +25,9 @@ Only use this skill when success can be measured objectively (speed, throughput,
 1. **Inspect raw data first:** Profile before guessing (flamegraphs, CPU/alloc profiles, disassembly, query plans, real timings—never hand-wave bottlenecks).
 2. **Form one clear hypothesis** targeting the dominant bottleneck.
 3. **Implement cleanly** on the experiment branch.
-4. **Measure:** Run the frozen correctness contract, then the external judge (multiple runs to control noise).
+4. **Measure:** Run the frozen correctness contract, then the external judge (multiple runs to control noise). Never take over the user's live desktop/cursor for multi-minute or repeated GUI benchmarks without stating duration and asking first; if a measurement script breaks or returns noise, stop and report instead of looping.
 5. **Keep or discard:**
-   - Strictly better (and still correct, without grotesque unmaintainable hacks) → commit with the measured delta.
+   - Strictly better by a meaningful margin (ignore imperceptible noise, and never keep grotesque unmaintainable hacks) → commit with the measured delta.
    - Worse, noisy, or broken → `git reset --hard` immediately. Do not pile workarounds on top of failed ideas.
 6. **Log concisely** (keep a short scratch table of hypothesis → metric delta → kept/reverted so you never repeat dead ends).
 
