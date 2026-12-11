@@ -16,6 +16,11 @@ Solo builder workspace. No enterprise process, no external PRs, no legacy users 
 - **Latest stable majors:** Target the latest stable major versions of languages, frameworks, and libraries (e.g., Swift 6, Svelte 5, latest Rust edition). Check registries or docs instead of falling back to older APIs.
 - **Standard task runner:** Prefer `mise` (`.mise/config.toml` + `.mise/tasks/`) when present or initializing a repo.
 
+## Shipping & GitHub
+- **Trunk-only, zero CI secrets:** Commit to `main` (PRs off, issues on, no branch protection). `.github/workflows/ci.yml` runs `mise run verify` only—never put release/deploy jobs or secrets in CI.
+- **One local `mise run release` command:** Shipping runs locally from this Mac via a single `mise run release` task (never split `release` and `publish`, and only run it when the user asks to release).
+- **Use this Mac's existing logins:** Use the machine's logged-in CLIs (`gh`, `wrangler`, Apple Keychain/notarytool, `npm`/`cargo`)—never demand manual `GH_TOKEN`, `CLOUDFLARE_API_TOKEN`, custom Keychain wrappers, or `*_REPO` env vars. If an app store requires manual upload, `release` builds/publishes to GitHub and prints the artifact path.
+
 ## Verification & Testing
 Separate **ephemeral verification** from **permanent tests**:
 - **Ephemeral by default:** Verify bug fixes, regexes, edge cases, and local behavior by running the real app/binary or a throwaway script—then delete the scratch check. Do **not** write permanent unit tests for trivial helpers or automatically add a regression test for every bug fix.

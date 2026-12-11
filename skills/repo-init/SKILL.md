@@ -16,6 +16,11 @@ Keep all `mise` configuration inside `.mise/` (never a root `tasks/` folder that
 - `.mise/tasks/`: Define a consistent, stack-agnostic command surface:
   - `verify` — **fast loop (`<10s`)**: build/typecheck + fast hazard/contract checks. This is the default check during iteration.
   - `build` — app or binary build (optimize and strip release builds; for installed desktop apps, isolate dev builds with a separate `.dev` bundle ID / data directory so dev never touches the installed release app's state).
+  - `release` — single end-to-end shipping command (never split into `release` + `publish` or `deploy`). Must check for a clean git tree, run `verify`, build/sign/package, tag (`v<version>` for single-project repos; `<folder>-v<version>` only for multi-package monorepos), and publish using this Mac's existing logins (`gh`, `wrangler`, Apple Keychain, package CLIs)—zero manual env tokens or `*_REPO` vars:
+    - **Web app / site:** `verify` → build → `wrangler deploy`.
+    - **macOS / desktop app:** `verify` → stripped release build + `.dSYM` → auto-discovered Keychain sign & notarize → DMG → `gh release create` (+ update download redirect & deploy bundled `site/` if present).
+    - **Browser extension:** `verify` → prod build + zip → `gh release create` (attaches zip) → print zip path for Chrome Web Store upload.
+    - **CLI / library:** `verify` → build/archive → tag → `gh release create` and/or registry publish (`npm`/`cargo`).
   - `test-full` *(only if slow/heavy tests exist)* — opt-in suite kept out of the fast loop.
   - `bench` *(only if performance matters)* — reproducible external benchmark command.
 
@@ -32,6 +37,6 @@ Keep all `mise` configuration inside `.mise/` (never a root `tasks/` folder that
 
 ## 3. Optional Public GitHub Files (Only When Publishing to GitHub)
 Skip these for local-only experiments; add them when preparing a public repo (PRs are typically disabled in favor of issues):
-- **`.github/workflows/ci.yml`**: Keep thin (~15–25 lines). Checkout, install `mise` (`jdx/mise-action`), and run `mise run verify` (plus `mise run test-full` if present). Never duplicate language-specific build logic in YAML when `.mise/tasks/` already owns it.
+- **`.github/workflows/ci.yml`**: Keep thin (~15–25 lines). Trigger on `push` to `main`, checkout, install `mise` (`jdx/mise-action`), and run `mise run verify` (plus `mise run test-full` if present). Zero secrets and zero release/deploy jobs in CI; do not add branch protection rules.
 - **`.github/ISSUE_TEMPLATE/bug_report.yml`** (or `.md`): Minimal form requesting **what happened**, **exact reproduction steps**, **expected behavior**, and **OS / version**—structured so an agent can immediately run a reproduce-first check.
 - **`SECURITY.md`** *(only for repos handling user data, credentials, or network traffic)*: 4–6 lines directing reporters to GitHub Private Vulnerability Reporting / Security Advisories rather than public issues.
