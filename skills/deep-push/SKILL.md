@@ -1,9 +1,9 @@
 ---
 name: deep-push
 description: >-
-  Use for ambitious, long-running technical pushes with an objective external metric:
-  performance optimization, latency/memory/binary-size reduction, algorithmic breakthroughs,
-  or hard technical feasibility spikes. Do NOT use for subjective UI/UX taste work.
+  Run an ambitious technical push against an objective metric—performance, memory,
+  binary size, algorithms, or hard technical feasibility spikes. Skip routine
+  optimization, ordinary refactors, and subjective UI/UX work.
 ---
 
 # Deep Push (Ambitious Objective Optimization)
@@ -11,28 +11,25 @@ description: >-
 Harnesses iterative search and competition against an **uncheatable external judge** instead of settling for a first-draft solution.
 
 ## Guardrail
-Only use this skill when success can be measured objectively (speed, throughput, latency, memory, binary/bundle size, solver/correctness score, or proving technical feasibility). **Never** run autonomous deep pushes on subjective UI/UX design.
+Only use this skill when success can be measured objectively (speed, throughput, latency, memory, binary/bundle size, solver/correctness score, or technical feasibility). **Never** run autonomous deep pushes on subjective UI/UX design.
 
-## Setup (All 4 Required Before Editing)
-1. **External Judge:** Define the exact benchmark or measurement command (e.g., `mise run bench`, `hyperfine`, profiler, memory/size check) and capture the baseline numbers.
-2. **Frozen Correctness Contract:** Identify the black-box tests/invariants that prove correctness. **Hard rule:** Do not weaken, skip, or modify correctness assertions to improve the metric.
-3. **Isolated Workspace:** Work on a dedicated git branch or worktree so failed experiments can be discarded cleanly.
+## Setup
+1. **External Judge & Workload:** Identify what limits real use (not just a synthetic microbenchmark), define the exact measurement command, and capture baseline numbers. For feasibility spikes, target the assumption most likely to sink the idea first.
+2. **Frozen Correctness Contract:** Identify independent checks/invariants that prove correctness. **Hard rule:** Never weaken, skip, or modify correctness assertions to improve a score.
+3. **Isolated Workspace:** Work on a dedicated git branch or worktree so failed experiments stay isolated and the best working revision stays recoverable.
 4. **Choose a Strategy:**
-   - **Parallel Compete** (best when the right algorithm/architecture is unclear): Spawn 2–3 isolated subagents/worktrees, each instructed to build a *genuinely distinct* approach (different algorithm, data structure, concurrency model, or memory layout). Benchmark all candidates against the identical judge and frozen contract. Keep only the winner; discard the rest.
-   - **Hill-Climb Loop** (best for squeezing performance or climbing a hard metric): Run iterative cycles until plateau, target reached, or budget ends.
+   - **Cheapest discriminating probe first** (prefer a small experiment to settle an architectural choice; spawn **Parallel Compete** with 2–3 distinct subagent approaches only when a smaller probe cannot settle a consequential design choice).
+   - **Hill-Climb Loop** for iterative optimization against a real metric.
 
 ## Hill-Climb Loop
-1. **Inspect raw data first:** Profile before guessing (flamegraphs, CPU/alloc profiles, disassembly, query plans, real timings—never hand-wave bottlenecks).
-2. **Form one clear hypothesis** targeting the dominant bottleneck.
+1. **Inspect raw data first:** Profile before guessing (flamegraphs, CPU/alloc profiles, `vmmap`/`footprint`, disassembly, query plans, real timings). Look for ways to **remove the expensive work altogether** (better representation, algorithm, or platform facility), not just micro-tune the current path.
+2. **Form one clear hypothesis** targeting the dominant real-workload bottleneck.
 3. **Implement cleanly** on the experiment branch.
-4. **Measure:** Run the frozen correctness contract, then the external judge (multiple runs to control noise). Never take over the user's live desktop/cursor for multi-minute or repeated GUI benchmarks without stating duration and asking first; if a measurement script breaks or returns noise, stop and report instead of looping.
+4. **Measure efficiently & safely:** Reuse valid expensive reference answers while inputs hold and time new attempts separately. Never take over the user's live desktop/cursor for multi-minute or repeated GUI benchmarks without stating duration and asking first; if a measurement script breaks or returns noise, stop and report instead of looping.
 5. **Keep or discard:**
-   - Strictly better by a meaningful margin (ignore imperceptible noise, and never keep grotesque unmaintainable hacks) → commit with the measured delta.
-   - Worse, noisy, or broken → `git reset --hard` immediately. Do not pile workarounds on top of failed ideas.
-6. **Log concisely** (keep a short scratch table of hypothesis → metric delta → kept/reverted so you never repeat dead ends).
+   - Judge added complexity against the **simplest credible fix on the real workload**, including displaced costs (memory, startup, maintainability). Keep only meaningful wins above noise; discard regressions cleanly.
+   - Stop at the goal, budget, or when no credible next experiment earns its cost—**spare time/budget alone is never a reason to keep churning**, and a **negative result is a valid outcome** when it settles the question.
+6. **Log concisely:** Keep a brief scratch table of hypothesis → metric delta → kept/discarded. Leave resume notes only if another session must continue from the best revision.
 
 ## Finish
-Present:
-- Baseline vs. final numbers (exact benchmark command and hardware/conditions).
-- Summary of what won and the biggest dead ends tried.
-- Confirm the frozen correctness contract passes untouched and clean up scratch artifacts/losing branches.
+Present baseline vs. final numbers (exact command, workload, and any unmeasured component scope), what won, the biggest dead ends ruled out, and confirm the frozen correctness contract passes untouched with scratch artifacts cleaned up.
